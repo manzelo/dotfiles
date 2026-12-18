@@ -1,0 +1,21 @@
+# Multi-distro test bench.
+#   docker compose -f tests/docker/compose.yaml up --build
+#
+# Expected: ubuntu succeeds, debian is cleanly rejected.
+
+services:
+  ubuntu:
+    build:
+      context: .
+      args: { BASE: "ubuntu:24.04" }
+    volumes: [ "../..:/dotfiles:ro" ]
+    command: /dotfiles/dotzelo.sh
+
+  # No Dockerfile: if require_ubuntu works, the install stops before
+  # needing any package at all. Debian is the most meaningful distro to
+  # test rejection against: it's the closest relative of Ubuntu, so it's
+  # the case most likely to slip through a future change to the check.
+  debian:
+    image: debian:12
+    volumes: [ "../..:/dotfiles:ro" ]
+    command: /dotfiles/dotzelo.sh

@@ -1,0 +1,84 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:      # allows manual re-runs from GitHub
+
+jobs:
+  install:
+    name: Installation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # A broken shebang or a missing brace shows up here in 2 seconds,
+      # before running the Docker tests that take a minute.
+      - name: Bash syntax
+        run: |
+          for f in dotzelo.sh lib/*.sh install/*.sh install/*/*.sh tests/*.sh tests/*/*.sh; do
+            bash -n "$f" || exit 1
+          done
+          echo "All scripts passed syntax checks."
+
+      # Only covers bash (dotzelo.sh, lib/, install/, tests/): shellcheck doesn't
+      # support the zsh syntax used under zsh/.
+      - name: Shellcheck
+        run: shellcheck dotzelo.sh lib/*.sh install/*.sh install/*/*.sh tests/*.sh tests/*/*.sh
+
+      # Same idea for the .ps1 scripts: nothing else in this workflow ever
+      # touches them, since the ubuntu-latest runners can't run WSL/Windows.
+      # pwsh ships on ubuntu-latest and can parse a script without running it.
+      - name: PowerShell syntax
+        shell: pwsh
+        run: |
+          $hadError = $false
+          foreach ($f in Get-ChildItem -Recurse -Filter *.ps1) {
+            $tokens = $null; $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) {
+              $hadError = $true
+              Write-Output "FAIL: $($f.FullName)"
+              $errors | ForEach-Object { Write-Output "  $_" }
+            } else {
+              Write-Output "OK: $($f.FullName)"
+            }
+          }
+          if ($hadError) { exit 1 }
+
+      - name: Local Bash tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zsh
+          bash tests/run.sh
+
+      - name: Windows Terminal settings on temporary files
+        shell: pwsh
+        run: |
+          $testDir = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+          New-Item -ItemType Directory -Path $testDir | Out-Null
+          try {
+            & ./tests/windows/status.ps1 -TestRoot $testDir
+          } finally {
+            Remove-Item -LiteralPath $testDir -Recurse -Force
+          }
+
+      # Check layout after both the first install and a repeat in the same
+      # container. Two installs cover success, layout and idempotency together.
+      - name: Ubuntu - installation, repeat installation and file layout
+        run: |
+          docker compose -f tests/docker/compose.yaml run -T --rm ubuntu bash -ec '
+            /dotfiles/dotzelo.sh
+            /dotfiles/tests/docker/xdg-layout.sh
+            /dotfiles/dotzelo.sh
+            /dotfiles/tests/docker/xdg-layout.sh
+          '
+
+      - name: Debian - installation must be rejected
+        run: |
+          if docker compose -f tests/docker/compose.yaml run -T --rm debian; then
+            echo "::error::Installation should have been rejected on Debian"
+            exit 1
+          fi
+          echo "Correctly rejected the unsupported distribution."

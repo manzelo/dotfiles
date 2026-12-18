@@ -1,0 +1,6 @@
+# Editor and operating system temporary files.
+*~
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

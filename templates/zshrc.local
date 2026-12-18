@@ -1,0 +1,10 @@
+# Machine-specific settings — not tracked by the dotfiles repo.
+# Sourced last by the repo's .zshrc, so anything here overrides it.
+#
+# Add aliases, paths, and environment variables that belong only to this host.
+#
+# SSH key kept loaded by keychain. Set to "" to disable.
+DOTZELO_SSH_KEY="$HOME/.ssh/id_ed25519"
+#
+# Example:
+#   alias project="cd ~/dev/my-project"

@@ -1,0 +1,32 @@
+[color]
+	status = auto
+	diff = auto
+[color "status"]
+	added = green
+	untracked = magenta
+	deleted = red
+[alias]
+	st = status
+	up = pull --rebase
+	ready = rebase -i @{u}
+	lg = log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an> %Creset' --abbrev-commit --date=short
+	standup = log --since yesterday
+	co = checkout
+	cl = clone
+	ci = commit
+	pu = push
+	br = branch
+	dw = diff --word-diff
+[core]
+	editor = vim
+	fileMode = false
+	autocrlf = false
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	line-numbers = true
+[push]
+	# "git push" on a new branch no longer requires -u
+	autoSetupRemote = true

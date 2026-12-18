@@ -1,0 +1,12 @@
+# Personal git settings — not tracked by the dotfiles repo.
+#
+# Read after the versioned config in ~/.config/git/config, so anything here
+# overrides it. This is also the file "git config --global" writes to, which is
+# why Dotzelo makes sure it exists: without it, git would write straight into
+# the repo's own config.
+#
+# Uncomment and fill in below, otherwise git will ask for this on your first commit.
+#
+# [user]
+# 	name = Your Name
+# 	email = you@example.com
